@@ -1,11 +1,13 @@
-import * as admin from 'firebase-admin'
+import { getApps, initializeApp, cert, App } from 'firebase-admin/app'
+import { getAuth } from 'firebase-admin/auth'
 
-let initializedApp: admin.App | null = null
+let initializedApp: App | null = null
 
 export function getFirebaseAdmin() {
   if (initializedApp) return initializedApp
-  if (admin.apps.length > 0) {
-    initializedApp = admin.apps[0]
+  const apps = getApps()
+  if (apps.length > 0) {
+    initializedApp = apps[0]
     return initializedApp
   }
 
@@ -19,8 +21,8 @@ export function getFirebaseAdmin() {
         privateKey = privateKey.replace(/\\n/g, '\n')
       }
 
-      initializedApp = admin.initializeApp({
-        credential: admin.credential.cert({
+      initializedApp = initializeApp({
+        credential: cert({
           projectId,
           clientEmail,
           privateKey
@@ -28,7 +30,7 @@ export function getFirebaseAdmin() {
       })
     } else {
       // Fallback for local development or Vercel environment
-      initializedApp = admin.initializeApp({
+      initializedApp = initializeApp({
         projectId
       })
     }
@@ -44,5 +46,5 @@ export function getFirebaseAdminAuth() {
   if (!app) {
     throw new Error('Firebase Admin App not initialized. Set FIREBASE_PRIVATE_KEY and FIREBASE_CLIENT_EMAIL.')
   }
-  return admin.auth(app)
+  return getAuth(app)
 }
