@@ -57,6 +57,7 @@
     "@upstash/redis": "^1.35.5",
     "@vercel/analytics": "^1.6.1",
     "@vercel/otel": "^1.13.0",
+    "@vercel/speed-insights": "^2.0.0",
     "ai": "^6.0.180",
     "ai-sdk-ollama": "^3.8.4",
     "class-variance-authority": "^0.7.1",
