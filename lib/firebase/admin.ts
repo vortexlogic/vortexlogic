@@ -1,6 +1,6 @@
 import * as admin from 'firebase-admin'
 
-let initializedApp: admin.app.App | null = null
+let initializedApp: admin.App | null = null
 
 export function getFirebaseAdmin() {
   if (initializedApp) return initializedApp
