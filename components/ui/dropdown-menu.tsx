@@ -9,7 +9,7 @@ import {
   IconCircle as CircleIcon
 } from '@tabler/icons-react'
 
-import { cn } from '@/lib/utils/index'
+import { cn } from '@/lib/utils'
 
 function DropdownMenu({
   ...props

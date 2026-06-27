@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth'
 
 import { auth, googleProvider } from '@/lib/firebase/client'
-import { cn } from '@/lib/utils/index'
+import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
 import {

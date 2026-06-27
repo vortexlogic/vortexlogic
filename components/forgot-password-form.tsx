@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { sendPasswordResetEmail } from 'firebase/auth'
 
 import { auth } from '@/lib/firebase/client'
-import { cn } from '@/lib/utils/index'
+import { cn } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
 import {
