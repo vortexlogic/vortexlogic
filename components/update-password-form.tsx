@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { updatePassword } from 'firebase/auth'
 
-import { createClient } from '@/lib/supabase/client'
+import { auth } from '@/lib/firebase/client'
 import { cn } from '@/lib/utils/index'
 
 import { Button } from '@/components/ui/button'
@@ -28,14 +29,30 @@ export function UpdatePasswordForm({
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault()
-    const supabase = createClient()
     setIsLoading(true)
     setError(null)
 
     try {
-      const { error } = await supabase.auth.updateUser({ password })
-      if (error) throw error
-      // Redirect to root and refresh to ensure server components get updated session.
+      const currentUser = auth.currentUser
+      if (!currentUser) {
+        throw new Error('No user is currently signed in')
+      }
+      await updatePassword(currentUser, password)
+      
+      // Get a fresh ID token and update the session cookie
+      const token = await currentUser.getIdToken(true)
+      const response = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ token })
+      })
+
+      if (!response.ok) {
+        console.warn('Failed to refresh session cookie after password update')
+      }
+
       router.push('/')
       router.refresh()
     } catch (error: unknown) {

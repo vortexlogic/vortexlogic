@@ -67,6 +67,8 @@
     "drizzle-orm": "0.45.2",
     "embla-carousel-react": "^8.0.0",
     "exa-js": "^1.0.12",
+    "firebase": "^12.15.0",
+    "firebase-admin": "^14.1.0",
     "js-tiktoken": "^1.0.20",
     "jsdom": "^26.1.0",
     "katex": "^0.16.10",

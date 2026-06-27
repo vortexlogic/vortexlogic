@@ -1,23 +1,16 @@
 import { useEffect, useState } from 'react'
+import { onAuthStateChanged } from 'firebase/auth'
 
-import { createClient } from '@/lib/supabase/client'
+import { auth } from '@/lib/firebase/client'
 
 export const useCurrentUserImage = () => {
   const [image, setImage] = useState<string | null>(null)
 
   useEffect(() => {
-    const fetchUserImage = async () => {
-      try {
-        const { data, error } = await createClient().auth.getSession()
-        if (error) {
-          console.error(error)
-        }
-        setImage(data.session?.user.user_metadata.avatar_url ?? null)
-      } catch (error) {
-        // Supabase not configured, skip silently
-      }
-    }
-    fetchUserImage()
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setImage(user?.photoURL ?? null)
+    })
+    return () => unsubscribe()
   }, [])
 
   return image

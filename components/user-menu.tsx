@@ -3,14 +3,13 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-import type { User } from '@supabase/supabase-js'
 import {
   IconLink as Link2,
   IconLogout as LogOut,
   IconUserCircle as UserRound
 } from '@tabler/icons-react'
 
-import { createClient } from '@/lib/supabase/client'
+import { auth } from '@/lib/firebase/client'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
@@ -31,7 +30,15 @@ import { Button } from './ui/button'
 import { ExternalLinkItems } from './external-link-items'
 
 interface UserMenuProps {
-  user: User
+  user: {
+    email?: string
+    user_metadata?: {
+      full_name?: string
+      name?: string
+      avatar_url?: string | null
+      picture?: string | null
+    }
+  }
 }
 
 export default function UserMenu({ user }: UserMenuProps) {
@@ -39,9 +46,9 @@ export default function UserMenu({ user }: UserMenuProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const userName =
-    user.user_metadata?.full_name || user.user_metadata?.name || 'User'
+    user?.user_metadata?.full_name || user?.user_metadata?.name || 'User'
   const avatarUrl =
-    user.user_metadata?.avatar_url || user.user_metadata?.picture
+    user?.user_metadata?.avatar_url || user?.user_metadata?.picture || undefined
 
   const getInitials = (name: string, email: string | undefined) => {
     if (name && name !== 'User') {
@@ -58,8 +65,12 @@ export default function UserMenu({ user }: UserMenuProps) {
   }
 
   const handleLogout = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
+    try {
+      await auth.signOut()
+      await fetch('/api/auth/session', { method: 'DELETE' })
+    } catch (error) {
+      console.error('Logout error:', error)
+    }
     router.push('/')
     router.refresh()
   }

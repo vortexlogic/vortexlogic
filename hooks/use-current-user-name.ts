@@ -1,26 +1,17 @@
 import { useEffect, useState } from 'react'
+import { onAuthStateChanged } from 'firebase/auth'
 
-import { createClient } from '@/lib/supabase/client'
+import { auth } from '@/lib/firebase/client'
 
 export const useCurrentUserName = () => {
   const [name, setName] = useState<string | null>(null)
 
   useEffect(() => {
-    const fetchProfileName = async () => {
-      try {
-        const { data, error } = await createClient().auth.getSession()
-        if (error) {
-          console.error(error)
-        }
-        setName(data.session?.user.user_metadata.full_name ?? '?')
-      } catch (error) {
-        // Supabase not configured
-        setName('Anonymous')
-      }
-    }
-
-    fetchProfileName()
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setName(user?.displayName ?? user?.email?.split('@')[0] ?? 'User')
+    })
+    return () => unsubscribe()
   }, [])
 
-  return name || '?'
+  return name || 'User'
 }

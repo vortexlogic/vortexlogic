@@ -1,55 +1,23 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
-import { createServerClient } from '@supabase/ssr'
-
-import { getSupabasePublishableKey, getSupabaseUrl } from './keys'
-
 export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
+  const supabaseResponse = NextResponse.next({
     request
   })
-  const supabaseKey = getSupabasePublishableKey()
-  const supabaseUrl = getSupabaseUrl()
 
-  const supabase = createServerClient(
-    supabaseUrl!,
-    supabaseKey!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet: { name: string; value: string; options?: any }[]) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          )
-          supabaseResponse = NextResponse.next({
-            request
-          })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          )
-        }
-      }
-    }
-  )
+  // Skip middleware checks if authentication is disabled (anonymous mode)
+  if (process.env.ENABLE_AUTH === 'false') {
+    return supabaseResponse
+  }
 
-  // Do not run code between createServerClient and
-  // supabase.auth.getUser(). A simple mistake could make it very hard to debug
-  // issues with users being randomly logged out.
-
-  // IMPORTANT: DO NOT REMOVE auth.getUser()
-
-  const {
-    data: { user }
-  } = await supabase.auth.getUser()
+  const session = request.cookies.get('__session')?.value
 
   // Define public paths that don't require authentication
   const publicPaths = [
     '/', // Root path
     '/auth', // Auth-related pages
     '/share', // Share pages
-    '/api', // API routes
+    '/api', // API routes (e.g. auth callbacks, session routes, webhooks)
     '/search-engine', // Search engine page
     '/search', // Search results page
     '/studio' // Creative studio page
@@ -58,25 +26,11 @@ export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
   // Redirect to login if the user is not authenticated and the path is not public
-  if (!user && !publicPaths.some(path => pathname.startsWith(path))) {
-    // no user, potentially respond by redirecting the user to the login page
+  if (!session && !publicPaths.some(path => pathname.startsWith(path))) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/login'
     return NextResponse.redirect(url)
   }
-
-  // IMPORTANT: You *must* return the supabaseResponse object as it is.
-  // If you're creating a new response object with NextResponse.next() make sure to:
-  // 1. Pass the request in it, like so:
-  //    const myNewResponse = NextResponse.next({ request })
-  // 2. Copy over the cookies, like so:
-  //    myNewResponse.cookies.setAll(supabaseResponse.cookies.getAll())
-  // 3. Change the myNewResponse object to fit your needs, but avoid changing
-  //    the cookies!
-  // 4. Finally:
-  //    return myNewResponse
-  // If this is not done, you may be causing the browser and server to go out
-  // of sync and terminate the user's session prematurely!
 
   return supabaseResponse
 }
