@@ -307,3 +307,63 @@ export const feedback = pgTable(
 ).enableRLS()
 
 export type Feedback = InferSelectModel<typeof feedback>
+
+// User Subscriptions table
+export const userSubscriptions = pgTable(
+  'user_subscriptions',
+  {
+    id: varchar('id', { length: ID_LENGTH })
+      .primaryKey()
+      .$defaultFn(() => generateId()),
+    userId: varchar('user_id', { length: USER_ID_LENGTH }).notNull(),
+    razorpaySubscriptionId: varchar('razorpay_subscription_id', {
+      length: VARCHAR_LENGTH
+    }),
+    razorpayCustomerId: varchar('razorpay_customer_id', {
+      length: VARCHAR_LENGTH
+    }),
+    status: varchar('status', { length: VARCHAR_LENGTH }),
+    planId: varchar('plan_id', { length: VARCHAR_LENGTH }),
+    currentPeriodEnd: timestamp('current_period_end'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow()
+  },
+  table => [
+    index('user_subscriptions_user_id_idx').on(table.userId),
+    pgPolicy('users_manage_own_subscriptions', {
+      as: 'permissive',
+      for: 'all',
+      to: 'public',
+      using: sql`user_id = current_setting('app.current_user_id', true)`,
+      withCheck: sql`user_id = current_setting('app.current_user_id', true)`
+    })
+  ]
+).enableRLS()
+
+export type UserSubscription = InferSelectModel<typeof userSubscriptions>
+
+// User Credits table
+export const userCredits = pgTable(
+  'user_credits',
+  {
+    id: varchar('id', { length: ID_LENGTH })
+      .primaryKey()
+      .$defaultFn(() => generateId()),
+    userId: varchar('user_id', { length: USER_ID_LENGTH }).notNull().unique(),
+    balance: integer('balance').notNull().default(0),
+    updatedAt: timestamp('updated_at').notNull().defaultNow()
+  },
+  table => [
+    index('user_credits_user_id_idx').on(table.userId),
+    pgPolicy('users_manage_own_credits', {
+      as: 'permissive',
+      for: 'all',
+      to: 'public',
+      using: sql`user_id = current_setting('app.current_user_id', true)`,
+      withCheck: sql`user_id = current_setting('app.current_user_id', true)`
+    })
+  ]
+).enableRLS()
+
+export type UserCredit = InferSelectModel<typeof userCredits>
+

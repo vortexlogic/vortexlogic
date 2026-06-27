@@ -2,6 +2,7 @@ import { UIMessage } from 'ai'
 
 import { createChatWithFirstMessage, upsertMessage } from '@/lib/actions/chat'
 import { updateChatTitle } from '@/lib/db/actions'
+import { persistMessageMedia } from '@/lib/storage/persist-media'
 import { SearchMode } from '@/lib/types/search'
 import { perfTime } from '@/lib/utils/perf-logging'
 import { retryDatabaseOperation } from '@/lib/utils/retry'
@@ -81,13 +82,15 @@ export async function persistStreamResults(
   // Save message with retry logic
   const saveStart = performance.now()
   try {
-    await upsertMessage(chatId, responseMessage, userId)
+    const persistedMessage = await persistMessageMedia(responseMessage, userId, chatId)
+    await upsertMessage(chatId, persistedMessage, userId)
     perfTime('upsertMessage (AI response) completed', saveStart)
   } catch (error) {
     console.error('Error saving message:', error)
     try {
+      const persistedMessage = await persistMessageMedia(responseMessage, userId, chatId)
       await retryDatabaseOperation(
-        () => upsertMessage(chatId, responseMessage, userId),
+        () => upsertMessage(chatId, persistedMessage, userId),
         'save message'
       )
       perfTime('upsertMessage (AI response) completed after retry', saveStart)

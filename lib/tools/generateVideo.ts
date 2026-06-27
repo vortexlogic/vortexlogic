@@ -1,5 +1,7 @@
 import { tool } from 'ai'
 
+import { deductCreditsForTool } from '@/lib/actions/billing'
+import { getCurrentUserId } from '@/lib/auth/get-current-user'
 import { generateVideoSchema } from '@/lib/schema/generateVideo'
 import { logToolPayload } from '@/lib/utils/usage-logging'
 
@@ -145,6 +147,17 @@ export const generateVideoTool = tool({
   description: 'Generate an AI video based on a detailed text prompt.',
   inputSchema: generateVideoSchema,
   async *execute({ prompt, aspectRatio = '16:9', duration = 5, style }) {
+    const userId = await getCurrentUserId()
+    if (!userId) {
+      throw new Error('Authentication required to generate creative assets.')
+    }
+    const hasCredits = await deductCreditsForTool(userId, 'generateVideo')
+    if (!hasCredits) {
+      throw new Error(
+        'Insufficient credits. Please upgrade to Pro or purchase credits.'
+      )
+    }
+
     // Yield generating state
     yield {
       state: 'generating' as const,

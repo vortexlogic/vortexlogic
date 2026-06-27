@@ -1,5 +1,7 @@
 import { tool } from 'ai'
 
+import { deductCreditsForTool } from '@/lib/actions/billing'
+import { getCurrentUserId } from '@/lib/auth/get-current-user'
 import { generateImageSchema } from '@/lib/schema/generateImage'
 import { logToolPayload } from '@/lib/utils/usage-logging'
 
@@ -7,6 +9,17 @@ export const generateImageTool = tool({
   description: 'Generate an AI image based on a detailed text prompt.',
   inputSchema: generateImageSchema,
   async *execute({ prompt, aspectRatio = '1:1', style }) {
+    const userId = await getCurrentUserId()
+    if (!userId) {
+      throw new Error('Authentication required to generate creative assets.')
+    }
+    const hasCredits = await deductCreditsForTool(userId, 'generateImage')
+    if (!hasCredits) {
+      throw new Error(
+        'Insufficient credits. Please upgrade to Pro or purchase credits.'
+      )
+    }
+
     // Yield generating state
     yield {
       state: 'generating' as const,

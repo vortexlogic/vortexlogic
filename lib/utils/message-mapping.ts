@@ -396,10 +396,26 @@ export function mapDBPartToUIMessagePart(
 
         // Special handling for dynamic tools
         if (toolName === 'dynamic') {
+          const originalName = part.tool_dynamic_name || ''
+          if (
+            ['generateImage', 'generateVideo', 'generateMusic'].includes(
+              originalName
+            )
+          ) {
+            return {
+              type: `tool-${originalName}`,
+              state: part.tool_state as any,
+              toolCallId: part.tool_toolCallId || '',
+              input: part.tool_dynamic_input,
+              output: part.tool_dynamic_output,
+              errorText: part.tool_errorText
+            } as any
+          }
+
           return {
             type: 'dynamic-tool',
             toolCallId: part.tool_toolCallId || '',
-            toolName: part.tool_dynamic_name || '',
+            toolName: originalName,
             state: part.tool_state as any, // Maps directly to AI SDK states
             input: part.tool_dynamic_input,
             output: part.tool_dynamic_output,
@@ -676,7 +692,10 @@ function getToolNameFromType(toolName: string): string {
     askQuestion: 'question',
     question: 'question',
     todoWrite: 'todoWrite',
-    todoRead: 'todoRead'
+    todoRead: 'todoRead',
+    generateImage: 'dynamic',
+    generateVideo: 'dynamic',
+    generateMusic: 'dynamic'
   }
 
   // For dynamic tools (MCP and others)

@@ -8,12 +8,15 @@ import 'dotenv/config'
 // Run it with: bun run lib/db/migrate.ts
 
 const runMigrations = async () => {
-  if (!process.env.DATABASE_URL) {
+  const connectionString =
+    process.env.DATABASE_URL ||
+    process.env.SUPABASE_DB_POSTGRES_URL ||
+    process.env.SUPABASE_DB_POSTGRES_URL_NON_POOLING
+
+  if (!connectionString) {
     console.error('DATABASE_URL is not defined in environment variables')
     process.exit(1)
   }
-
-  const connectionString = process.env.DATABASE_URL
 
   // Respect DATABASE_SSL_DISABLED flag (used in Docker)
   // For cloud databases (Supabase, Neon, etc.), use SSL with rejectUnauthorized: false
@@ -24,9 +27,7 @@ const runMigrations = async () => {
   const sql = postgres(connectionString, {
     ssl: sslDisabled
       ? false
-      : isProduction
-        ? { rejectUnauthorized: false }
-        : false,
+      : { rejectUnauthorized: false },
     prepare: false
   })
 

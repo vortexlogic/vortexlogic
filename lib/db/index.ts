@@ -14,6 +14,8 @@ const isBuild = process.env.npm_lifecycle_event === 'build' || process.env.CI ==
 if (
   !process.env.DATABASE_URL &&
   !process.env.DATABASE_RESTRICTED_URL &&
+  !process.env.SUPABASE_DB_POSTGRES_URL &&
+  !process.env.SUPABASE_DB_POSTGRES_URL_NON_POOLING &&
   !isTest &&
   !isBuild
 ) {
@@ -27,6 +29,8 @@ if (
 const connectionString =
   process.env.DATABASE_RESTRICTED_URL ?? // Prefer restricted user
   process.env.DATABASE_URL ??
+  process.env.SUPABASE_DB_POSTGRES_URL ??
+  process.env.SUPABASE_DB_POSTGRES_URL_NON_POOLING ??
   (isTest || isBuild ? 'postgres://user:pass@localhost:5432/testdb' : undefined)
 
 if (!connectionString) {
